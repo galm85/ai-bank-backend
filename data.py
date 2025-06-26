@@ -3,10 +3,30 @@ users = [
         "id":"ddu3fnnd39dd",
         "username":"gal",
         "password":"12345",
-        "name":"Gal",
+        "name":"גל",
         "account_balance":50000,
         "average_income":14000,
-        "average_outcome"
+        "average_outcome":8000,
         "total_money_in_loans_to_return":0,
+    },
+    {
+        "id":"66372ddasa2",
+        "username":"david",
+        "password":"12345",
+        "name":"דוד",
+        "account_balance":-25000,
+        "average_income":4600,
+        "average_outcome":5000,
+        "total_money_in_loans_to_return":30000,
+    },
+    {
+        "id":"hhd8382383dh",
+        "username":"michal",
+        "password":"12345",
+        "name":"מיכל",
+        "account_balance":5000,
+        "average_income":7000,
+        "average_outcome":6000,
+        "total_money_in_loans_to_return":2500,
     }
 ]

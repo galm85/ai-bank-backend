@@ -5,7 +5,7 @@ from langgraph.graph.message import add_messages
 from langgraph.graph import StateGraph, END, START
 from langgraph.prebuilt import ToolNode
 
-from rag import get_rules_rag_response
+from rag import get_rules_rag_response, get_bank_info_response
 
 from config import llm
 
@@ -23,41 +23,34 @@ def chat_node(state: AgentState) -> AgentState:
     
     user = state.get("user", None)
     
-    system_message = SystemMessage(content=f"""
-    אתה עוזר בנקאי אישי. עזור למשתמש בהתאם למידע הבא:
-    יתרת חשבון: {user.get('account_balance', 'לא ידוע')}
-    הכנסה ממוצעת: {user.get('average_income', 'לא ידוע')}
-    הוצאות ממוצעות: {user.get('average_outcome', 'לא ידוע')}
-    הלוואות: {user.get('total_money_in_loans_to_return', 'לא ידוע')}
-    היה מקצועי, תמציתי ומועיל.
-    ענה תשובות קצרות בלבד עד 30 מילים
-    וענה רק על השאלה שהמשתמש שואל
-    המשתמש הוא:{user}
-    במידה ואין לך מסיק מידע או שתשובה מורכבת תענה תשובה קצרה ותוסיף גם שכדי להתייעץ עם נציג 
-    """)
-
-
     last_user_message = next(
         (m.content for m in reversed(
             state["messages"]) if isinstance(m, HumanMessage)),
         ""
     )
 
+    user_summary = f"""
+    שם: {user.get("name", "")}
+    יתרת חשבון: {user.get("account_balance", 0)}
+    הכנסה ממוצעת: {user.get("average_income", 0)}
+    הוצאות ממוצעות: {user.get("average_outcome", 0)}
+    הלוואות להחזר: {user.get("total_money_in_loans_to_return", 0)}
+    """
+
+    query = f"""
+    פרטי המשתמש:
+    {user_summary}
+
+    שאלת המשתמש:
+    {last_user_message}
+    """
+
     rule_response = get_rules_rag_response(last_user_message)
 
-    if rule_response and "no violation" in rule_response.lower():
+    if rule_response and "אין הפרה" in rule_response.lower():
 
-        all_messages = [system_message] + list(state["messages"])
-        response = llm.invoke(all_messages)
-
-        if not isinstance(response, AIMessage):
-            response = AIMessage(content=str(response))
-
-        if not isinstance(response.content, str) or not response.content.strip():
-            response = AIMessage(
-                content="I'm not sure how to respond to that.")
-
-        ai_response = response
+        answer = get_bank_info_response(query)
+        ai_response = AIMessage(content=answer)
     else:
         ai_response = AIMessage(content=rule_response)
 

@@ -12,18 +12,17 @@ from config import llm
 
 class AgentState(TypedDict, total=False):
     messages: Annotated[Sequence[BaseMessage], add_messages]
-    user: dict
+    user: dict | None
     tips:str
 
 
 
 # NODES
 ######################
-
-
 def chat_node(state: AgentState) -> AgentState:
     
-    user = state.get("user", {})
+    user = state.get("user", None)
+    
     system_message = SystemMessage(content=f"""
     אתה עוזר בנקאי אישי. עזור למשתמש בהתאם למידע הבא:
     יתרת חשבון: {user.get('account_balance', 'לא ידוע')}
@@ -68,7 +67,6 @@ def chat_node(state: AgentState) -> AgentState:
 
 def banker_node(state: AgentState) -> AgentState:
     user = state.get("user", {})
-    
     banker_system_message = SystemMessage(content="""
     אתה בנקאי אישי. תן המלצות פיננסיות לפי הנתונים של המשתמש: יתרת חשבון, הכנסה ממוצעת, הוצאות ממוצעות, והלוואות קיימות.
     - אם יש לו הרבה כסף בחשבון ואין הלוואות, הצע השקעות.
@@ -86,15 +84,15 @@ def banker_node(state: AgentState) -> AgentState:
 
     prompt_messages = [
         banker_system_message,
-        AIMessage(content=f"הנתונים של המשתמש:\n{user_summary}"),
-        AIMessage(content="תן המלצות לבנקאי אישי עבור המשתמש.")
+        HumanMessage(content=f"""הנתונים של המשתמש:
+        {user_summary}
+        תן המלצות לבנקאי אישי עבור המשתמש.""")  
     ]
 
     response = llm.invoke(prompt_messages)
 
     # Append the banker advice to messages
     tips =  response.content
-    
     # Return updated state with messages unchanged, user unchanged
     return {
         **state,
@@ -102,12 +100,20 @@ def banker_node(state: AgentState) -> AgentState:
     }
 
 
-def update_user_node(state: AgentState) -> AgentState:
-   return {**state,"user":state['user']}
+def update_user_log_status_node(state:AgentState) -> AgentState:
+    user = state.get("user", None)
+
+    if not user:
+        # logout
+        return {"user":None,"messages":[],"tips":""}
+        
+    #login 
+    return {"messages":[],"user":user,"tips":""}
 
 
-    # GRAPH
-    ######################
+# GRAPHS
+######################
+
 graph_chat = StateGraph(AgentState)
 graph_chat.add_node('chat', chat_node)
 graph_chat.set_entry_point('chat')
@@ -116,9 +122,14 @@ chat_agent = graph_chat.compile()
 
 
 graph_banker = StateGraph(AgentState)
-graph_banker.add_node('update_user',update_user_node)
 graph_banker.add_node('banker_node',banker_node)
-graph_banker.set_entry_point('update_user')
-graph_banker.add_edge('update_user', 'banker_node')
+graph_banker.set_entry_point('banker_node')
 graph_banker.set_finish_point('banker_node')
 banker_agent = graph_banker.compile()
+
+
+graph_auth = StateGraph(AgentState)
+graph_auth.add_node('update_user_status', update_user_log_status_node)
+graph_auth.set_entry_point('update_user_status')
+graph_auth.set_finish_point('update_user_status')
+auth_agent = graph_auth.compile()

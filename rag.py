@@ -8,7 +8,7 @@ from langchain.chains import RetrievalQA
 from config import bedrock_embedding,llm
 
 
-
+# Prompts
 rules_prompt = PromptTemplate(
     input_variables=['context', 'question'],
     template="""
@@ -50,6 +50,7 @@ bank_features_prompt = PromptTemplate(
 )
 
 
+# vectorstore for chat roles
 def load_rules_vectorstore():
     loader = UnstructuredWordDocumentLoader("rules.docx")
     pages = loader.load()
@@ -76,6 +77,7 @@ def get_rules_rag_response(user_input:str)->str:
     return result
 
 
+# Vectorstroe for the bank information
 def load_bank_vectorstore():
     loader = UnstructuredWordDocumentLoader("bank_features.docx")
     pages = loader.load()

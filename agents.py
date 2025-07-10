@@ -130,10 +130,3 @@ graph_banker.add_edge('set_user_node', 'banker_node')
 graph_banker.set_finish_point('banker_node')
 
 banker_agent = graph_banker.compile()
-
-
-# graph_auth = StateGraph(AgentState)
-# graph_auth.add_node('update_user_status', update_user_log_status_node)
-# graph_auth.set_entry_point('update_user_status')
-# graph_auth.set_finish_point('update_user_status')
-# auth_agent = graph_auth.compile()

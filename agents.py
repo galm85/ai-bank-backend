@@ -93,9 +93,9 @@ def banker_node(state: AgentState) -> AgentState:
     }
 
 
-def update_user_log_status_node(state:AgentState) -> AgentState:
+def set_user_node(state:AgentState) -> AgentState:
     user = state.get("user", None)
-
+    print(user)
     if not user:
         # logout
         return {"user":None,"messages":[],"tips":""}
@@ -107,22 +107,33 @@ def update_user_log_status_node(state:AgentState) -> AgentState:
 # GRAPHS
 ######################
 
+
+# Chat Graph
 graph_chat = StateGraph(AgentState)
 graph_chat.add_node('chat', chat_node)
-graph_chat.set_entry_point('chat')
+graph_chat.add_node('set_user_node', set_user_node)
+
+graph_chat.set_entry_point('set_user_node')
+graph_chat.add_edge('set_user_node', 'chat')
 graph_chat.set_finish_point('chat')
+
 chat_agent = graph_chat.compile()
 
 
+# Banker graph
 graph_banker = StateGraph(AgentState)
 graph_banker.add_node('banker_node',banker_node)
-graph_banker.set_entry_point('banker_node')
+graph_banker.add_node('set_user_node', set_user_node)
+
+graph_banker.set_entry_point('set_user_node')
+graph_banker.add_edge('set_user_node', 'banker_node')
 graph_banker.set_finish_point('banker_node')
+
 banker_agent = graph_banker.compile()
 
 
-graph_auth = StateGraph(AgentState)
-graph_auth.add_node('update_user_status', update_user_log_status_node)
-graph_auth.set_entry_point('update_user_status')
-graph_auth.set_finish_point('update_user_status')
-auth_agent = graph_auth.compile()
+# graph_auth = StateGraph(AgentState)
+# graph_auth.add_node('update_user_status', update_user_log_status_node)
+# graph_auth.set_entry_point('update_user_status')
+# graph_auth.set_finish_point('update_user_status')
+# auth_agent = graph_auth.compile()
